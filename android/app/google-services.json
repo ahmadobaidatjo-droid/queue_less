@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "782372816327",
+    "project_id": "queue-less-d1650",
+    "storage_bucket": "queue-less-d1650.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:782372816327:android:db2ce6db40dd7d08a005e2",
+        "android_client_info": {
+          "package_name": "com.example.queue_less"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC2CfQ3e9YX16mf822MpDLQdW9NJRJgdPQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

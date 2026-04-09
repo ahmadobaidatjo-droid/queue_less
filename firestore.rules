@@ -1,0 +1,64 @@
+rules_version = '2';
+
+// Leader fields: leaderId/leaderName (+ adminId/adminName mirror). Tickets use queueId → queues/{id}.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function queueDocLeaderUid(qid) {
+      let d = get(/databases/$(database)/documents/queues/$(qid)).data;
+      return d.leaderId != null ? d.leaderId : d.adminId;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasAll(['name', 'email', 'createdAt']);
+      allow update: if isOwner(userId);
+    }
+
+    match /queues/{queueId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && request.resource.data.leaderId == request.auth.uid
+        && request.resource.data.adminId == request.auth.uid;
+
+      allow update: if isSignedIn() && (
+        resource.data.leaderId == request.auth.uid ||
+        resource.data.adminId == request.auth.uid ||
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastTicketNumber'])
+          && request.resource.data.lastTicketNumber == resource.data.lastTicketNumber + 1
+        )
+      );
+
+      allow delete: if resource.data.leaderId == request.auth.uid
+        || resource.data.adminId == request.auth.uid;
+    }
+
+    match /tickets/{ticketId} {
+      allow read: if isSignedIn() && (
+        resource.data.userId == request.auth.uid
+        || (resource.data.queueId != null
+            && queueDocLeaderUid(resource.data.queueId) == request.auth.uid)
+      );
+
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'waiting';
+
+      allow update: if isSignedIn() && (
+        resource.data.userId == request.auth.uid
+        || queueDocLeaderUid(resource.data.queueId) == request.auth.uid
+      );
+    }
+  }
+}
