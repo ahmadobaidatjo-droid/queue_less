@@ -28,8 +28,12 @@ abstract class QueueRepository {
     required String leaderId,
     required String leaderName,
     required int estimatedServiceTimeMinutes,
+    int serviceCounters,
     String? location,
   });
+
+  /// Updates how many parallel counters the queue runs (clamped to >= 1).
+  Future<void> updateServiceCounters(String queueId, int counters);
 
   Future<void> updateQueue(ServiceQueue queue);
   Future<void> deleteQueue(String queueId);
@@ -44,4 +48,13 @@ abstract class QueueRepository {
 
   /// Leader returns someone in line before they are called (same as user self-cancel rules-wise).
   Future<void> leaderRemoveWaitingTicket(String ticketId);
+
+  /// Re-syncs the queue's `cancelledWaitingCount` against the real number of
+  /// `waiting` tickets sitting ahead of `currentServingNumber`. Fixes drift
+  /// from old data created before the counter existed.
+  Future<void> recalibrateWaitingCount(String queueId);
+
+  /// Hard-deletes every non-active (served / cancelled / no-show) ticket the
+  /// user owns. Active tickets (waiting / serving) are kept untouched.
+  Future<void> clearTicketHistory(String userId);
 }

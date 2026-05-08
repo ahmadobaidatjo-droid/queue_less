@@ -99,6 +99,8 @@ class QueueDetailPage extends StatelessWidget {
                   _QueueHeader(queue: queue),
                   const SizedBox(height: 24),
                   _QueueStats(queue: queue),
+                  const SizedBox(height: 12),
+                  _WaitTimeBreakdown(queue: queue),
                   const SizedBox(height: 24),
                   if (queue.description.isNotEmpty) ...[
                     Text(
@@ -222,7 +224,7 @@ class _QueueStats extends StatelessWidget {
           child: _StatCard(
             icon: Icons.timer_outlined,
             label: 'Est. Wait',
-            value: '${queue.estimatedWaitMinutes}m',
+            value: queue.formattedEstimatedWait,
             color: const Color(0xFF66BB6A),
           ),
         ),
@@ -270,6 +272,78 @@ class _StatCard extends StatelessWidget {
             label,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Subtle banner under the stat row that explains how the wait estimate was
+/// computed: live average if measured, otherwise the leader's fallback.
+class _WaitTimeBreakdown extends StatelessWidget {
+  final ServiceQueue queue;
+  const _WaitTimeBreakdown({required this.queue});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final perPersonMinutes = queue.effectiveServiceMinutes;
+    final perPersonText = perPersonMinutes >= 1
+        ? '~${perPersonMinutes.toStringAsFixed(perPersonMinutes >= 10 ? 0 : 1)} min'
+        : '<1 min';
+
+    final detailLine = queue.hasMeasuredServiceTime
+        ? 'Live average: $perPersonText per person · '
+            '${queue.servedTicketsCount} served'
+        : 'Leader estimate: $perPersonText per person · awaiting first service';
+
+    final headlineLine = queue.waitingCount == 0
+        ? 'No one is waiting right now'
+        : '${queue.waitingCount} ${queue.waitingCount == 1 ? "person" : "people"} ahead · '
+            '~${queue.formattedEstimatedWait} total wait';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withAlpha(110),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withAlpha(120),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            queue.hasMeasuredServiceTime
+                ? Icons.insights_outlined
+                : Icons.info_outline,
+            size: 18,
+            color: theme.colorScheme.primary,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  headlineLine,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  detailLine,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

@@ -156,6 +156,7 @@ class QueueCubit extends Cubit<QueueState> {
     required String leaderId,
     required String leaderName,
     required int estimatedServiceTimeMinutes,
+    int serviceCounters = 1,
     String? location,
   }) async {
     emit(state.copyWith(
@@ -171,6 +172,7 @@ class QueueCubit extends Cubit<QueueState> {
         leaderId: leaderId,
         leaderName: leaderName,
         estimatedServiceTimeMinutes: estimatedServiceTimeMinutes,
+        serviceCounters: serviceCounters,
         location: location,
       );
       emit(state.copyWith(
@@ -182,6 +184,15 @@ class QueueCubit extends Cubit<QueueState> {
         isCreatingQueue: false,
         errorMessage: 'Failed to create queue',
       ));
+    }
+  }
+
+  Future<void> updateServiceCounters(String queueId, int counters) async {
+    try {
+      await _queueRepository.updateServiceCounters(queueId, counters);
+      emit(state.copyWith(successMessage: 'Counters updated'));
+    } catch (_) {
+      emit(state.copyWith(errorMessage: 'Could not update counters'));
     }
   }
 
@@ -253,6 +264,39 @@ class QueueCubit extends Cubit<QueueState> {
       emit(state.copyWith(successMessage: 'Removed from queue'));
     } catch (e) {
       emit(state.copyWith(errorMessage: 'Could not remove ticket'));
+    }
+  }
+
+  /// Re-subscribes to the user's tickets stream. Useful for an explicit
+  /// pull-to-refresh / refresh button on My Tickets.
+  void refreshUserTickets(String userId) {
+    loadUserTickets(userId);
+  }
+
+  Future<void> clearTicketHistory(String userId) async {
+    try {
+      await _queueRepository.clearTicketHistory(userId);
+      emit(state.copyWith(successMessage: 'History cleared'));
+    } catch (_) {
+      emit(state.copyWith(errorMessage: 'Could not clear history'));
+    }
+  }
+
+  /// Re-syncs the waiting counter against the real ticket data. Safe to call
+  /// silently on screen open and from a manual "refresh counts" action.
+  Future<void> recalibrateWaitingCount(
+    String queueId, {
+    bool announce = false,
+  }) async {
+    try {
+      await _queueRepository.recalibrateWaitingCount(queueId);
+      if (announce) {
+        emit(state.copyWith(successMessage: 'Waiting count refreshed'));
+      }
+    } catch (_) {
+      if (announce) {
+        emit(state.copyWith(errorMessage: 'Could not refresh waiting count'));
+      }
     }
   }
 

@@ -5,6 +5,7 @@ import '../cubit/auth_state.dart';
 import 'register_page.dart';
 import '../../../../main_page.dart';
 import '../../../../core/utils/validators.dart';
+import '../widgets/google_auth_button.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -136,6 +137,41 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                 )
                               : const Text('Sign In'),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Divider(
+                            color: theme.colorScheme.outlineVariant,
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Text(
+                            'OR',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Divider(
+                            color: theme.colorScheme.outlineVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    BlocBuilder<AuthCubit, AuthState>(
+                      builder: (context, state) {
+                        return GoogleAuthButton(
+                          onPressed: () => context
+                              .read<AuthCubit>()
+                              .signInWithGoogle(),
+                          busy: state is AuthLoading,
                         );
                       },
                     ),

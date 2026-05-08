@@ -12,6 +12,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   firebase_core: ^3.0.0
   firebase_auth: ^5.0.0
+  google_sign_in: ^6.2.2
   cloud_firestore: ^5.0.0
   flutter_bloc: ^9.0.0
   equatable: ^2.0.0
@@ -22,6 +23,37 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  image: ^4.8.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.7
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/logo/
+
+flutter_launcher_icons:
+  image_path: "assets/logo/app_icon.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  adaptive_icon_background: "#0D47A1"
+  adaptive_icon_foreground: "assets/logo/splash_logo.png"
+  web:
+    generate: true
+    image_path: "assets/logo/app_icon.png"
+    background_color: "#0D47A1"
+    theme_color: "#0D47A1"
+  windows:
+    generate: true
+    image_path: "assets/logo/app_icon.png"
+
+flutter_native_splash:
+  color: "#0D47A1"
+  image: "assets/logo/splash_logo.png"
+  android_12:
+    color: "#0D47A1"
+    image: "assets/logo/splash_logo.png"
+  android: true
+  ios: true
+  web: false

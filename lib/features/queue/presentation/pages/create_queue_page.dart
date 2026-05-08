@@ -20,6 +20,7 @@ class _CreateQueuePageState extends State<CreateQueuePage> {
   final _descriptionController = TextEditingController();
   final _locationController = TextEditingController();
   final _estimatedTimeController = TextEditingController(text: '5');
+  final _countersController = TextEditingController(text: '1');
   QueueCategory _selectedCategory = QueueCategory.other;
 
   @override
@@ -28,6 +29,7 @@ class _CreateQueuePageState extends State<CreateQueuePage> {
     _descriptionController.dispose();
     _locationController.dispose();
     _estimatedTimeController.dispose();
+    _countersController.dispose();
     super.dispose();
   }
 
@@ -45,6 +47,7 @@ class _CreateQueuePageState extends State<CreateQueuePage> {
       leaderName: authState.user.name,
       estimatedServiceTimeMinutes:
           int.tryParse(_estimatedTimeController.text) ?? 5,
+      serviceCounters: int.tryParse(_countersController.text) ?? 1,
       location: _locationController.text.trim().isEmpty
           ? null
           : _locationController.text.trim(),
@@ -150,6 +153,33 @@ class _CreateQueuePageState extends State<CreateQueuePage> {
                     labelText: 'Estimated Service Time (minutes)',
                     prefixIcon: Icon(Icons.timer_outlined),
                     hintText: '5',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _countersController,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter number of service providers';
+                    }
+                    final n = int.tryParse(value);
+                    if (n == null || n < 1) {
+                      return 'Must be at least 1';
+                    }
+                    if (n > 50) {
+                      return 'Looks too high — max 50';
+                    }
+                    return null;
+                  },
+                  decoration: const InputDecoration(
+                    labelText: 'Number of Service Providers',
+                    prefixIcon: Icon(Icons.handshake_outlined),
+                    hintText: '1',
+                    helperText:
+                        'How many customers can be served in parallel '
+                        '(e.g. doctors, tellers).',
                   ),
                 ),
                 const SizedBox(height: 16),

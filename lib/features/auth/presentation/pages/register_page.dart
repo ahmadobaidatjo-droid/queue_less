@@ -4,6 +4,7 @@ import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import '../../../../main_page.dart';
 import '../../../../core/utils/validators.dart';
+import '../widgets/google_auth_button.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -171,6 +172,40 @@ class _RegisterPageState extends State<RegisterPage> {
                                 ),
                               )
                             : const Text('Create Account'),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Divider(
+                          color: theme.colorScheme.outlineVariant,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          'OR',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Divider(
+                          color: theme.colorScheme.outlineVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  BlocBuilder<AuthCubit, AuthState>(
+                    builder: (context, state) {
+                      return GoogleAuthButton(
+                        onPressed: () =>
+                            context.read<AuthCubit>().signInWithGoogle(),
+                        busy: state is AuthLoading,
                       );
                     },
                   ),

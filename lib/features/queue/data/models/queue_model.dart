@@ -14,6 +14,11 @@ class QueueModel extends ServiceQueue {
     required super.lastTicketNumber,
     required super.currentServingNumber,
     required super.estimatedServiceTimeMinutes,
+    super.averageServiceTimeSeconds,
+    super.servedTicketsCount,
+    super.cancelledWaitingCount,
+    super.currentlyServingCount,
+    super.serviceCounters,
     super.location,
     required super.createdAt,
   });
@@ -36,6 +41,15 @@ class QueueModel extends ServiceQueue {
       lastTicketNumber: data['lastTicketNumber'] ?? 0,
       currentServingNumber: data['currentServingNumber'] ?? 0,
       estimatedServiceTimeMinutes: data['estimatedServiceTimeMinutes'] ?? 5,
+      averageServiceTimeSeconds:
+          (data['averageServiceTimeSeconds'] as num?)?.toDouble() ?? 0.0,
+      servedTicketsCount: (data['servedTicketsCount'] as num?)?.toInt() ?? 0,
+      cancelledWaitingCount:
+          (data['cancelledWaitingCount'] as num?)?.toInt() ?? 0,
+      currentlyServingCount:
+          (data['currentlyServingCount'] as num?)?.toInt() ?? 0,
+      serviceCounters:
+          (data['serviceCounters'] as num?)?.toInt() ?? 1,
       location: data['location'],
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
@@ -53,6 +67,11 @@ class QueueModel extends ServiceQueue {
       lastTicketNumber: queue.lastTicketNumber,
       currentServingNumber: queue.currentServingNumber,
       estimatedServiceTimeMinutes: queue.estimatedServiceTimeMinutes,
+      averageServiceTimeSeconds: queue.averageServiceTimeSeconds,
+      servedTicketsCount: queue.servedTicketsCount,
+      cancelledWaitingCount: queue.cancelledWaitingCount,
+      currentlyServingCount: queue.currentlyServingCount,
+      serviceCounters: queue.serviceCounters,
       location: queue.location,
       createdAt: queue.createdAt,
     );
@@ -72,6 +91,11 @@ class QueueModel extends ServiceQueue {
       'lastTicketNumber': lastTicketNumber,
       'currentServingNumber': currentServingNumber,
       'estimatedServiceTimeMinutes': estimatedServiceTimeMinutes,
+      'averageServiceTimeSeconds': averageServiceTimeSeconds,
+      'servedTicketsCount': servedTicketsCount,
+      'cancelledWaitingCount': cancelledWaitingCount,
+      'currentlyServingCount': currentlyServingCount,
+      'serviceCounters': serviceCounters,
       'location': location,
       'createdAt': Timestamp.fromDate(createdAt),
     };
