@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="QueueLess monochrome app icon">
+  <title>QueueLess (monochrome)</title>
+
+  <!-- Solid brand color version  useful for adaptive Android icons
+       (foreground layer) or contexts that disallow gradients. -->
+  <rect x="0" y="0" width="1024" height="1024" rx="230" ry="230" fill="#0D47A1"/>
+
+  <g fill="#FFFFFF">
+    <rect x="232" y="288" width="500" height="64" rx="32" ry="32" opacity="0.55"/>
+    <rect x="232" y="392" width="430" height="64" rx="32" ry="32" opacity="0.75"/>
+    <rect x="232" y="496" width="350" height="64" rx="32" ry="32" opacity="0.90"/>
+    <rect x="232" y="600" width="270" height="64" rx="32" ry="32" opacity="1.00"/>
+
+    <path d="
+      M 612 530
+      L 760 632
+      L 612 734
+      L 612 670
+      L 564 670
+      L 564 594
+      L 612 594
+      Z" />
+  </g>
+
+  <circle cx="794" cy="708" r="22" fill="#FFFFFF" opacity="0.9"/>
+</svg>

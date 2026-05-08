@@ -141,17 +141,23 @@ class _ProfileTile extends StatelessWidget {
             child: Icon(icon, size: 20, color: theme.colorScheme.primary),
           ),
           const SizedBox(width: 16),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              Text(value, style: theme.textTheme.bodyLarge),
-            ],
+                Text(
+                  value,
+                  style: theme.textTheme.bodyLarge,
+                  softWrap: true,
+                ),
+              ],
+            ),
           ),
         ],
       ),

@@ -28,6 +28,9 @@ class _ManageQueuePageState extends State<ManageQueuePage>
     _tabController = TabController(length: 2, vsync: this);
     _queueCubit = context.read<QueueCubit>();
     _queueCubit.loadManagedQueueTickets(widget.queue.id);
+    // Self-heal stale waiting counts (e.g. tickets cancelled before the
+    // counter existed) so the bar shows reality on open.
+    _queueCubit.recalibrateWaitingCount(widget.queue.id);
   }
 
   @override
@@ -37,15 +40,72 @@ class _ManageQueuePageState extends State<ManageQueuePage>
     super.dispose();
   }
 
+  void _editCounters(BuildContext context, ServiceQueue queue) {
+    final controller =
+        TextEditingController(text: '${queue.serviceCounters}');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Service providers'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'How many customers can be served in parallel '
+              '(e.g. doctors, tellers).',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              keyboardType: TextInputType.number,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Number of service providers',
+                prefixIcon: Icon(Icons.handshake_outlined),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final n = int.tryParse(controller.text.trim());
+              if (n == null || n < 1 || n > 50) {
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  const SnackBar(
+                    content: Text('Enter a number between 1 and 50'),
+                  ),
+                );
+                return;
+              }
+              context
+                  .read<QueueCubit>()
+                  .updateServiceCounters(queue.id, n);
+              Navigator.pop(ctx);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _confirmEndForToday(BuildContext context, String queueId) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('End queue for today?'),
         content: const Text(
-          'This will stop new people from joining, cancel everyone still waiting in line, '
-          'and mark the queue as closed. If someone is currently being served, you can still '
-          'complete or mark no-show on the Live tab.',
+          'This closes the queue, cancels everyone still waiting, auto-completes anyone '
+          'currently being served, and resets the ticket and "last called" counters back to 0 '
+          'so tomorrow starts fresh from #1.\n\n'
+          'Tip: if you only want to stop accepting new joins for a moment, use the on/off '
+          'switch instead — that keeps the counters intact.',
         ),
         actions: [
           TextButton(
@@ -127,6 +187,30 @@ class _ManageQueuePageState extends State<ManageQueuePage>
           ),
           actions: [
             IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Refresh waiting count',
+              onPressed: () => context
+                  .read<QueueCubit>()
+                  .recalibrateWaitingCount(widget.queue.id, announce: true),
+            ),
+            StreamBuilder<DocumentSnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('queues')
+                  .doc(widget.queue.id)
+                  .snapshots(),
+              builder: (context, snap) {
+                final live =
+                    snap.hasData && snap.data!.exists
+                        ? QueueModel.fromDocument(snap.data!)
+                        : widget.queue;
+                return IconButton(
+                  icon: const Icon(Icons.handshake_outlined),
+                  tooltip: 'Edit service providers',
+                  onPressed: () => _editCounters(context, live),
+                );
+              },
+            ),
+            IconButton(
               icon: const Icon(Icons.delete_outline),
               onPressed: () => _confirmDelete(context),
             ),
@@ -198,13 +282,18 @@ class _ManageQueuePageState extends State<ManageQueuePage>
                     children: [
                       Expanded(
                         child: ElevatedButton.icon(
-                          onPressed: currentQueue.waitingCount > 0
+                          onPressed: (currentQueue.waitingCount > 0 &&
+                                  !currentQueue.isAtCapacity)
                               ? () => context
                                   .read<QueueCubit>()
                                   .callNext(widget.queue.id)
                               : null,
                           icon: const Icon(Icons.skip_next),
-                          label: const Text('Call next'),
+                          label: Text(
+                            currentQueue.isAtCapacity
+                                ? 'Counters full'
+                                : 'Call next',
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -413,26 +502,142 @@ class _QueueStatusBar extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+      child: Column(
         children: [
-          _StatusItem(
-            label: 'Now serving',
-            value: queue.nowServingDisplay,
-            icon: Icons.person,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _StatusItem(
+                label: 'Last called',
+                value: queue.nowServingDisplay,
+                icon: Icons.confirmation_number_outlined,
+              ),
+              Container(
+                width: 1,
+                height: 36,
+                color: Colors.white.withAlpha(77),
+              ),
+              _StatusItem(
+                label: 'Now serving',
+                value:
+                    '${queue.currentlyServingCount}/${queue.effectiveCounters}',
+                icon: Icons.handshake_outlined,
+              ),
+              Container(
+                width: 1,
+                height: 36,
+                color: Colors.white.withAlpha(77),
+              ),
+              _StatusItem(
+                label: 'Waiting',
+                value: '${queue.waitingCount}',
+                icon: Icons.people,
+              ),
+              Container(
+                width: 1,
+                height: 36,
+                color: Colors.white.withAlpha(77),
+              ),
+              _StatusItem(
+                label: 'Est. wait',
+                value: queue.formattedEstimatedWait,
+                icon: Icons.timer_outlined,
+              ),
+            ],
           ),
+          const SizedBox(height: 10),
+          _CurrentlyServingChips(queueId: queue.id),
+          const SizedBox(height: 8),
           Container(
-            width: 1,
-            height: 36,
-            color: Colors.white.withAlpha(77),
-          ),
-          _StatusItem(
-            label: 'Waiting',
-            value: '${queue.waitingCount}',
-            icon: Icons.people,
+            padding:
+                const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withAlpha(38),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              queue.hasMeasuredServiceTime
+                  ? 'Avg serving time ~${queue.effectiveServiceMinutes.toStringAsFixed(queue.effectiveServiceMinutes >= 10 ? 0 : 1)} min · ${queue.servedTicketsCount} served'
+                  : 'Avg serving time will calibrate after the first call',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CurrentlyServingChips extends StatelessWidget {
+  final String queueId;
+  const _CurrentlyServingChips({required this.queueId});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<QueueCubit, QueueState>(
+      buildWhen: (p, c) => p.managedQueueTickets != c.managedQueueTickets,
+      builder: (context, state) {
+        final serving = state.managedQueueTickets
+            .where((t) => t.status == TicketStatus.serving)
+            .toList()
+          ..sort((a, b) => a.ticketNumber.compareTo(b.ticketNumber));
+
+        if (serving.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.pause_circle_outline,
+                    size: 14, color: Colors.white.withAlpha(204)),
+                const SizedBox(width: 6),
+                Text(
+                  'No counters busy',
+                  style: TextStyle(
+                    color: Colors.white.withAlpha(204),
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final t in serving)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withAlpha(46),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white.withAlpha(110)),
+                  ),
+                  child: Text(
+                    '#${t.ticketNumber} · ${t.userName}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

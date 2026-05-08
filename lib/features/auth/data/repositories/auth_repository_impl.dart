@@ -1,19 +1,33 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../models/user_model.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/errors/failures.dart';
+
+GoogleSignIn _createPlatformGoogleSignIn() {
+  final webId = AppConstants.googleWebClientId.trim();
+  if (webId.isEmpty) {
+    return GoogleSignIn();
+  }
+  return GoogleSignIn(serverClientId: webId);
+}
 
 class AuthRepositoryImpl implements AuthRepository {
   final FirebaseAuth _firebaseAuth;
   final FirebaseFirestore _firestore;
+  final GoogleSignIn _googleSignIn;
 
   AuthRepositoryImpl({
     required FirebaseAuth firebaseAuth,
     required FirebaseFirestore firestore,
+    GoogleSignIn? googleSignIn,
   })  : _firebaseAuth = firebaseAuth,
-        _firestore = firestore;
+        _firestore = firestore,
+        _googleSignIn = googleSignIn ?? _createPlatformGoogleSignIn();
 
   CollectionReference get _usersCollection => _firestore.collection('users');
 
@@ -85,8 +99,98 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<AppUser> signInWithGoogle() async {
+    try {
+      final googleUser = await _googleSignIn.signIn();
+      if (googleUser == null) {
+        throw const AuthFailure('Sign in cancelled');
+      }
+
+      final googleAuth = await googleUser.authentication;
+      final idToken = googleAuth.idToken;
+      final accessToken = googleAuth.accessToken;
+      if (idToken == null && accessToken == null) {
+        throw const AuthFailure(
+          'Could not get Google credentials. Check Firebase Android setup (SHA-1) and enable Google sign-in.',
+        );
+      }
+
+      final oauthCredential = GoogleAuthProvider.credential(
+        accessToken: accessToken,
+        idToken: idToken,
+      );
+      final userCredential =
+          await _firebaseAuth.signInWithCredential(oauthCredential);
+      final firebaseUser = userCredential.user;
+      if (firebaseUser == null) {
+        throw const AuthFailure('Authentication failed');
+      }
+
+      var appUser = await _getUserFromFirestore(firebaseUser.uid);
+      if (appUser == null) {
+        final email = firebaseUser.email;
+        if (email == null || email.isEmpty) {
+          throw const AuthFailure(
+            'This Google account has no email. Use another account.',
+          );
+        }
+        final name = _resolveGoogleDisplayName(firebaseUser, googleUser);
+        final userModel = UserModel(
+          id: firebaseUser.uid,
+          name: name,
+          email: email,
+          phone: null,
+          createdAt: DateTime.now(),
+        );
+        try {
+          await _usersCollection.doc(firebaseUser.uid).set(userModel.toMap());
+        } catch (_) {
+          await firebaseUser.delete();
+          throw const AuthFailure(
+            'Could not save your profile. Please try again.',
+          );
+        }
+        appUser = userModel;
+      }
+
+      return appUser;
+    } on AuthFailure {
+      rethrow;
+    } on FirebaseAuthException catch (e) {
+      throw AuthFailure(_mapFirebaseAuthError(e.code));
+    } on PlatformException catch (e) {
+      if (e.code == 'sign_in_canceled') {
+        throw const AuthFailure('Sign in cancelled');
+      }
+      throw AuthFailure(e.message ?? 'Google sign-in failed');
+    }
+  }
+
+  String _resolveGoogleDisplayName(
+    User firebaseUser,
+    GoogleSignInAccount googleUser,
+  ) {
+    final fromFirebase = firebaseUser.displayName?.trim();
+    if (fromFirebase != null && fromFirebase.isNotEmpty) {
+      return fromFirebase;
+    }
+    final fromGoogle = googleUser.displayName?.trim();
+    if (fromGoogle != null && fromGoogle.isNotEmpty) {
+      return fromGoogle;
+    }
+    final email = firebaseUser.email ?? googleUser.email;
+    if (email.contains('@')) {
+      return email.split('@').first;
+    }
+    return 'User';
+  }
+
+  @override
   Future<void> signOut() async {
-    await _firebaseAuth.signOut();
+    await Future.wait([
+      _googleSignIn.signOut(),
+      _firebaseAuth.signOut(),
+    ]);
   }
 
   @override
@@ -111,6 +215,10 @@ class AuthRepositoryImpl implements AuthRepository {
       'invalid-email' => 'Invalid email address',
       'user-disabled' => 'This account has been disabled',
       'too-many-requests' => 'Too many attempts. Please try again later',
+      'account-exists-with-different-credential' =>
+        'An account already exists with this email using another sign-in method',
+      'invalid-credential' =>
+        'Sign-in failed. Check Google is enabled in Firebase and SHA-1 is registered',
       _ => 'Authentication failed. Please try again',
     };
   }

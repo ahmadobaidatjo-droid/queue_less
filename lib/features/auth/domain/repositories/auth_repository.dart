@@ -8,6 +8,8 @@ abstract class AuthRepository {
     required String email,
     required String password,
   });
+  /// Uses Google Sign-In (Android/iOS when configured). Creates Firestore profile if new.
+  Future<AppUser> signInWithGoogle();
   Future<void> signOut();
   Future<AppUser?> getCurrentUser();
 }

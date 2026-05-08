@@ -79,6 +79,18 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+  Future<void> signInWithGoogle() async {
+    emit(const AuthLoading());
+    try {
+      final user = await _authRepository.signInWithGoogle();
+      emit(Authenticated(user));
+    } on AuthFailure catch (e) {
+      emit(AuthError(e.message));
+    } catch (e) {
+      emit(AuthError(e.toString()));
+    }
+  }
+
   Future<void> signOut() async {
     await _authRepository.signOut();
     emit(const Unauthenticated());

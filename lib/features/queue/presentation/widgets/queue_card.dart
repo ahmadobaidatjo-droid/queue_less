@@ -104,7 +104,7 @@ class QueueCard extends StatelessWidget {
                   const SizedBox(width: 12),
                   _InfoChip(
                     icon: Icons.timer_outlined,
-                    label: '~${queue.estimatedWaitMinutes} min',
+                    label: '~${queue.formattedEstimatedWait} wait',
                   ),
                   if (queue.location != null &&
                       queue.location!.isNotEmpty) ...[
