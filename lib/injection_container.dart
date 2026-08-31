@@ -9,12 +9,16 @@ import 'features/auth/presentation/cubit/auth_cubit.dart';
 import 'features/queue/data/repositories/queue_repository_impl.dart';
 import 'features/queue/domain/repositories/queue_repository.dart';
 import 'features/queue/presentation/cubit/queue_cubit.dart';
+import 'core/notifications/notification_service.dart';
 
 final sl = GetIt.instance;
 
 Future<void> initDependencies() async {
   sl.registerLazySingleton(() => FirebaseAuth.instance);
   sl.registerLazySingleton(() => FirebaseFirestore.instance);
+  sl.registerLazySingleton(
+    () => NotificationService(auth: sl(), firestore: sl()),
+  );
 
   sl.registerLazySingleton<AuthRepository>(
     () => AuthRepositoryImpl(
