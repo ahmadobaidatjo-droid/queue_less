@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import 'login_page.dart';
@@ -52,30 +51,6 @@ class ProfilePage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 32),
-              ValueListenableBuilder<ThemeMode>(
-                valueListenable: AppTheme.themeMode,
-                builder: (context, themeMode, child) {
-                  final isDark = themeMode == ThemeMode.dark;
-                  return Card(
-                    child: SwitchListTile.adaptive(
-                      secondary: Icon(
-                        isDark ? Icons.dark_mode : Icons.light_mode,
-                        color: theme.colorScheme.primary,
-                      ),
-                      title: const Text('Dark mode'),
-                      subtitle: Text(
-                        isDark ? 'Enabled' : 'Disabled',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      value: isDark,
-                      onChanged: (value) => AppTheme.setThemeMode(value),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
               _ProfileTile(
                 icon: Icons.email_outlined,
                 label: 'Email',

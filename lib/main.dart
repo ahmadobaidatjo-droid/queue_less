@@ -28,18 +28,11 @@ class QueueLessApp extends StatelessWidget {
         BlocProvider(create: (_) => sl<AuthCubit>()),
         BlocProvider(create: (_) => sl<QueueCubit>()),
       ],
-      child: ValueListenableBuilder<ThemeMode>(
-        valueListenable: AppTheme.themeMode,
-        builder: (context, themeMode, _) {
-          return MaterialApp(
-            title: 'QueueLess',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.lightTheme,
-            darkTheme: AppTheme.darkTheme,
-            themeMode: themeMode,
-            home: const SplashPage(),
-          );
-        },
+      child: MaterialApp(
+        title: 'QueueLess',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        home: const SplashPage(),
       ),
     );
   }
