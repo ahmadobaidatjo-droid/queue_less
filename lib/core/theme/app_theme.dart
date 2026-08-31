@@ -4,24 +4,50 @@ import 'package:google_fonts/google_fonts.dart';
 class AppTheme {
   AppTheme._();
 
+  static final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.light);
+
+  // Change this single value to update the entire light app background quickly.
+  static const Color appBackgroundColor = Color(0xFFF5F7FA);
+  static const Color darkBackgroundColor = Color(0xFF121212);
+
   static const _primaryColor = Color(0xFF0D47A1);
   static const _secondaryColor = Color(0xFF00897B);
 
-  static ThemeData get lightTheme {
+  static void setThemeMode(bool isDark) {
+    themeMode.value = isDark ? ThemeMode.dark : ThemeMode.light;
+  }
+
+  static ThemeData get lightTheme => _buildTheme(Brightness.light);
+  static ThemeData get darkTheme => _buildTheme(Brightness.dark);
+
+  static ThemeData _buildTheme(Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    final backgroundColor = isDark ? darkBackgroundColor : appBackgroundColor;
+    final appBarColor = isDark ? const Color(0xFF1E1E1E) : appBackgroundColor;
+    final inputFillColor =
+        isDark ? const Color(0xFF1F1F1F) : const Color(0xFFF5F7FA);
+
     final colorScheme = ColorScheme.fromSeed(
       seedColor: _primaryColor,
       secondary: _secondaryColor,
-      brightness: Brightness.light,
+      brightness: brightness,
+    ).copyWith(
+      surface: backgroundColor,
+      surfaceContainerLowest: inputFillColor,
     );
 
     return ThemeData(
       useMaterial3: true,
+      brightness: brightness,
+      scaffoldBackgroundColor: backgroundColor,
       colorScheme: colorScheme,
-      textTheme: GoogleFonts.cairoTextTheme(),
+      textTheme: GoogleFonts.cairoTextTheme(
+        ThemeData(brightness: brightness).textTheme,
+      ),
       appBarTheme: AppBarTheme(
         centerTitle: true,
         elevation: 0,
-        backgroundColor: colorScheme.surface,
+        backgroundColor: appBarColor,
         foregroundColor: colorScheme.onSurface,
       ),
       cardTheme: CardThemeData(
@@ -61,7 +87,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: colorScheme.surfaceContainerLowest,
+        fillColor: inputFillColor,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: colorScheme.outline),
@@ -85,7 +111,7 @@ class AppTheme {
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         type: BottomNavigationBarType.fixed,
-        backgroundColor: colorScheme.surface,
+        backgroundColor: appBarColor,
         selectedItemColor: colorScheme.primary,
         unselectedItemColor: colorScheme.onSurfaceVariant,
       ),
