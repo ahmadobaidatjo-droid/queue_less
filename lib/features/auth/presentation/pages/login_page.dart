@@ -93,10 +93,13 @@ class _LoginPageState extends State<LoginPage> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
+                      autocorrect: false,
+                      maxLength: 255,
                       validator: Validators.email,
                       decoration: const InputDecoration(
                         labelText: 'Email',
                         prefixIcon: Icon(Icons.email_outlined),
+                        counterText: '',
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -104,10 +107,12 @@ class _LoginPageState extends State<LoginPage> {
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       textInputAction: TextInputAction.done,
-                      validator: Validators.password,
+                      maxLength: 100,
+                      validator: Validators.loginPassword,
                       onFieldSubmitted: (_) => _onLogin(),
                       decoration: InputDecoration(
                         labelText: 'Password',
+                        counterText: '',
                         prefixIcon: const Icon(Icons.lock_outlined),
                         suffixIcon: IconButton(
                           icon: Icon(

@@ -8,6 +8,7 @@ import '../models/queue_model.dart';
 import '../models/ticket_model.dart';
 import '../../../../core/enums/enums.dart';
 import '../../../../core/errors/failures.dart';
+import '../../../../core/utils/validation_limits.dart';
 
 class QueueRepositoryImpl implements QueueRepository {
   final FirebaseFirestore _firestore;
@@ -268,8 +269,18 @@ class QueueRepositoryImpl implements QueueRepository {
       isActive: true,
       lastTicketNumber: 0,
       currentServingNumber: 0,
-      estimatedServiceTimeMinutes: estimatedServiceTimeMinutes,
-      serviceCounters: serviceCounters < 1 ? 1 : serviceCounters,
+      estimatedServiceTimeMinutes: estimatedServiceTimeMinutes
+          .clamp(
+            ValidationLimits.minServiceMinutes,
+            ValidationLimits.maxServiceMinutes,
+          )
+          .toInt(),
+      serviceCounters: serviceCounters
+          .clamp(
+            ValidationLimits.minServiceCounters,
+            ValidationLimits.maxServiceCounters,
+          )
+          .toInt(),
       location: location,
       createdAt: DateTime.now(),
     );
@@ -279,7 +290,12 @@ class QueueRepositoryImpl implements QueueRepository {
 
   @override
   Future<void> updateServiceCounters(String queueId, int counters) async {
-    final clamped = counters < 1 ? 1 : counters;
+    final clamped = counters
+        .clamp(
+          ValidationLimits.minServiceCounters,
+          ValidationLimits.maxServiceCounters,
+        )
+        .toInt();
     await _queuesCollection.doc(queueId).update({
       'serviceCounters': clamped,
     });

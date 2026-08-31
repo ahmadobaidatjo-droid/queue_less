@@ -5,6 +5,8 @@ import '../cubit/queue_state.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
 import '../../../../core/enums/enums.dart';
+import '../../../../core/utils/input_sanitizer.dart';
+import '../../../../core/utils/validation_limits.dart';
 import '../../../../core/utils/validators.dart';
 
 class CreateQueuePage extends StatefulWidget {
@@ -39,18 +41,18 @@ class _CreateQueuePageState extends State<CreateQueuePage> {
     final authState = context.read<AuthCubit>().state;
     if (authState is! Authenticated) return;
 
+    final location = InputSanitizer.sanitizeText(_locationController.text);
+
     context.read<QueueCubit>().createQueue(
-      name: _nameController.text.trim(),
-      description: _descriptionController.text.trim(),
+      name: InputSanitizer.sanitizeText(_nameController.text),
+      description: InputSanitizer.sanitizeText(_descriptionController.text),
       category: _selectedCategory,
       leaderId: authState.user.id,
       leaderName: authState.user.name,
       estimatedServiceTimeMinutes:
-          int.tryParse(_estimatedTimeController.text) ?? 5,
-      serviceCounters: int.tryParse(_countersController.text) ?? 1,
-      location: _locationController.text.trim().isEmpty
-          ? null
-          : _locationController.text.trim(),
+          int.tryParse(_estimatedTimeController.text.trim()) ?? 5,
+      serviceCounters: int.tryParse(_countersController.text.trim()) ?? 1,
+      location: location.isEmpty ? null : location,
     );
   }
 
@@ -89,11 +91,13 @@ class _CreateQueuePageState extends State<CreateQueuePage> {
                 TextFormField(
                   controller: _nameController,
                   textInputAction: TextInputAction.next,
-                  validator: (v) => Validators.required(v, 'Queue name'),
+                  maxLength: ValidationLimits.maxQueueNameLength,
+                  validator: Validators.queueName,
                   decoration: const InputDecoration(
                     labelText: 'Queue Name',
                     prefixIcon: Icon(Icons.label_outlined),
                     hintText: 'e.g., Reception Counter 1',
+                    counterText: '',
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -101,6 +105,8 @@ class _CreateQueuePageState extends State<CreateQueuePage> {
                   controller: _descriptionController,
                   textInputAction: TextInputAction.next,
                   maxLines: 3,
+                  maxLength: ValidationLimits.maxDescriptionLength,
+                  validator: Validators.queueDescription,
                   decoration: const InputDecoration(
                     labelText: 'Description',
                     prefixIcon: Icon(Icons.description_outlined),
@@ -139,20 +145,13 @@ class _CreateQueuePageState extends State<CreateQueuePage> {
                   controller: _estimatedTimeController,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.next,
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter estimated time';
-                    }
-                    final time = int.tryParse(value);
-                    if (time == null || time <= 0) {
-                      return 'Please enter a valid number';
-                    }
-                    return null;
-                  },
+                  maxLength: 3,
+                  validator: Validators.estimatedServiceMinutes,
                   decoration: const InputDecoration(
                     labelText: 'Estimated Service Time (minutes)',
                     prefixIcon: Icon(Icons.timer_outlined),
                     hintText: '5',
+                    counterText: '',
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -160,23 +159,13 @@ class _CreateQueuePageState extends State<CreateQueuePage> {
                   controller: _countersController,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.next,
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter number of service providers';
-                    }
-                    final n = int.tryParse(value);
-                    if (n == null || n < 1) {
-                      return 'Must be at least 1';
-                    }
-                    if (n > 50) {
-                      return 'Looks too high — max 50';
-                    }
-                    return null;
-                  },
+                  maxLength: 2,
+                  validator: Validators.serviceCounters,
                   decoration: const InputDecoration(
                     labelText: 'Number of Service Providers',
                     prefixIcon: Icon(Icons.handshake_outlined),
                     hintText: '1',
+                    counterText: '',
                     helperText:
                         'How many customers can be served in parallel '
                         '(e.g. doctors, tellers).',
@@ -186,10 +175,13 @@ class _CreateQueuePageState extends State<CreateQueuePage> {
                 TextFormField(
                   controller: _locationController,
                   textInputAction: TextInputAction.done,
+                  maxLength: ValidationLimits.maxLocationLength,
+                  validator: Validators.location,
                   decoration: const InputDecoration(
                     labelText: 'Location (Optional)',
                     prefixIcon: Icon(Icons.location_on_outlined),
                     hintText: 'e.g., Building A, Floor 2',
+                    counterText: '',
                   ),
                 ),
                 const SizedBox(height: 32),

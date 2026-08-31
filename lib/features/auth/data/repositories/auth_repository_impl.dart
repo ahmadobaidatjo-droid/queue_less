@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../domain/entities/app_user.dart';
@@ -10,10 +11,16 @@ import '../../../../core/errors/failures.dart';
 
 GoogleSignIn _createPlatformGoogleSignIn() {
   final webId = AppConstants.googleWebClientId.trim();
-  if (webId.isEmpty) {
-    return GoogleSignIn();
+  if (kIsWeb) {
+    return GoogleSignIn(clientId: webId);
   }
   return GoogleSignIn(serverClientId: webId);
+}
+
+bool _isGoogleSignInUnsupportedPlatform() {
+  if (kIsWeb) return false;
+  return defaultTargetPlatform == TargetPlatform.windows ||
+      defaultTargetPlatform == TargetPlatform.linux;
 }
 
 class AuthRepositoryImpl implements AuthRepository {
@@ -100,6 +107,12 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<AppUser> signInWithGoogle() async {
+    if (_isGoogleSignInUnsupportedPlatform()) {
+      throw const AuthFailure(
+        'Google sign-in is not available on this platform. Run the app on an Android device or emulator.',
+      );
+    }
+
     try {
       final googleUser = await _googleSignIn.signIn();
       if (googleUser == null) {
@@ -109,9 +122,9 @@ class AuthRepositoryImpl implements AuthRepository {
       final googleAuth = await googleUser.authentication;
       final idToken = googleAuth.idToken;
       final accessToken = googleAuth.accessToken;
-      if (idToken == null && accessToken == null) {
+      if (idToken == null) {
         throw const AuthFailure(
-          'Could not get Google credentials. Check Firebase Android setup (SHA-1) and enable Google sign-in.',
+          'Could not get a Google ID token. Confirm the Web client ID is set and SHA-1 is registered in Firebase.',
         );
       }
 
@@ -158,11 +171,12 @@ class AuthRepositoryImpl implements AuthRepository {
       rethrow;
     } on FirebaseAuthException catch (e) {
       throw AuthFailure(_mapFirebaseAuthError(e.code));
+    } on MissingPluginException {
+      throw const AuthFailure(
+        'Google sign-in is not available on this platform. Run the app on an Android device or emulator.',
+      );
     } on PlatformException catch (e) {
-      if (e.code == 'sign_in_canceled') {
-        throw const AuthFailure('Sign in cancelled');
-      }
-      throw AuthFailure(e.message ?? 'Google sign-in failed');
+      throw AuthFailure(_mapGoogleSignInError(e));
     }
   }
 
@@ -187,10 +201,10 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> signOut() async {
-    await Future.wait([
-      _googleSignIn.signOut(),
-      _firebaseAuth.signOut(),
-    ]);
+    try {
+      await _googleSignIn.signOut();
+    } catch (_) {}
+    await _firebaseAuth.signOut();
   }
 
   @override
@@ -221,5 +235,26 @@ class AuthRepositoryImpl implements AuthRepository {
         'Sign-in failed. Check Google is enabled in Firebase and SHA-1 is registered',
       _ => 'Authentication failed. Please try again',
     };
+  }
+
+  String _mapGoogleSignInError(PlatformException e) {
+    final code = e.code.toLowerCase();
+    if (code == 'sign_in_canceled' || code == 'sign_in_cancelled') {
+      return 'Sign in cancelled';
+    }
+    if (code == 'network_error') {
+      return 'Network error. Check your internet connection.';
+    }
+
+    final details = '${e.message ?? ''} ${e.details ?? ''}'.toLowerCase();
+    if (details.contains('10:') ||
+        details.contains('api_not_connected') ||
+        details.contains('developer_error')) {
+      return 'Google sign-in is misconfigured. Add this PC\'s SHA-1 in Firebase Android settings and re-download google-services.json.';
+    }
+    if (details.contains('12500')) {
+      return 'Google sign-in failed. Try another Google account, or check that Google sign-in is enabled in Firebase.';
+    }
+    return e.message ?? 'Google sign-in failed';
   }
 }

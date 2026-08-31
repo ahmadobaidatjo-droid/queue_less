@@ -7,6 +7,7 @@ import '../../data/models/queue_model.dart';
 import '../cubit/queue_cubit.dart';
 import '../cubit/queue_state.dart';
 import '../../../../core/enums/enums.dart';
+import '../../../../core/utils/validators.dart';
 
 class ManageQueuePage extends StatefulWidget {
   final ServiceQueue queue;
@@ -74,18 +75,17 @@ class _ManageQueuePageState extends State<ManageQueuePage>
           ),
           FilledButton(
             onPressed: () {
-              final n = int.tryParse(controller.text.trim());
-              if (n == null || n < 1 || n > 50) {
+              final error = Validators.serviceCounters(controller.text);
+              if (error != null) {
                 ScaffoldMessenger.of(ctx).showSnackBar(
-                  const SnackBar(
-                    content: Text('Enter a number between 1 and 50'),
-                  ),
+                  SnackBar(content: Text(error)),
                 );
                 return;
               }
-              context
-                  .read<QueueCubit>()
-                  .updateServiceCounters(queue.id, n);
+              context.read<QueueCubit>().updateServiceCounters(
+                    queue.id,
+                    int.parse(controller.text.trim()),
+                  );
               Navigator.pop(ctx);
             },
             child: const Text('Save'),
