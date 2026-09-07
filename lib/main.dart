@@ -1,10 +1,13 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'firebase_options.dart';
 import 'core/theme/app_theme.dart';
 import 'injection_container.dart';
+import 'core/notifications/notification_service.dart';
 import 'splash_page.dart';
 import 'features/auth/presentation/cubit/auth_cubit.dart';
 import 'features/queue/presentation/cubit/queue_cubit.dart';
@@ -16,6 +19,7 @@ void main() async {
   );
   await initDependencies();
   runApp(const QueueLessApp());
+  unawaited(sl<NotificationService>().initialize());
 }
 
 class QueueLessApp extends StatelessWidget {
