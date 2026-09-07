@@ -5,12 +5,8 @@ class AppConstants {
   static const int notifyWhenPositionReaches = 3;
   static const int defaultEstimatedServiceTimeMinutes = 5;
 
-  /// **Google Sign-In (Android):** paste the *Web client ID* from Firebase Console:
-  /// **Authentication → Sign-in method → Google → Web client ID**
-  /// (ends with `.apps.googleusercontent.com`).
-  ///
-  /// Also add your app’s **SHA-1** (and SHA-256) under **Project settings → Your apps → Android**,
-  /// enable **Google** as a sign-in provider, then **re-download** `google-services.json`
-  /// so `oauth_client` is no longer empty — otherwise you get `ApiException: 10`.
-  static const String googleWebClientId = '';
+  /// Web OAuth client ID from Firebase (`google-services.json` `client_type: 3`).
+  /// Required on Android so Google Sign-In can return an ID token for Firebase Auth.
+  static const String googleWebClientId =
+      '782372816327-0df07u18kl7hibbh14q90dn32nqcc3vj.apps.googleusercontent.com';
 }

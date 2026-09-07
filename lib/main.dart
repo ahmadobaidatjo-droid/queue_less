@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'firebase_options.dart';
 import 'core/theme/app_theme.dart';
+import 'core/notifications/queue_notification_service.dart';
 import 'injection_container.dart';
 import 'splash_page.dart';
 import 'features/auth/presentation/cubit/auth_cubit.dart';
@@ -15,6 +16,7 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
   await initDependencies();
+  await sl<QueueNotificationService>().init();
   runApp(const QueueLessApp());
 }
 

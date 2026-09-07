@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/repositories/auth_repository.dart';
 import 'auth_state.dart';
 import '../../../../core/errors/failures.dart';
+import '../../../../core/utils/input_sanitizer.dart';
 
 class AuthCubit extends Cubit<AuthState> {
   final AuthRepository _authRepository;
@@ -48,7 +49,7 @@ class AuthCubit extends Cubit<AuthState> {
     emit(const AuthLoading());
     try {
       final user = await _authRepository.signIn(
-        email: email,
+        email: InputSanitizer.normalizeEmail(email),
         password: password,
       );
       emit(Authenticated(user));
@@ -67,8 +68,8 @@ class AuthCubit extends Cubit<AuthState> {
     emit(const AuthLoading());
     try {
       final user = await _authRepository.signUp(
-        name: name,
-        email: email,
+        name: InputSanitizer.sanitizeName(name),
+        email: InputSanitizer.normalizeEmail(email),
         password: password,
       );
       emit(Authenticated(user));
@@ -85,6 +86,10 @@ class AuthCubit extends Cubit<AuthState> {
       final user = await _authRepository.signInWithGoogle();
       emit(Authenticated(user));
     } on AuthFailure catch (e) {
+      if (e.message == 'Sign in cancelled') {
+        emit(const Unauthenticated());
+        return;
+      }
       emit(AuthError(e.message));
     } catch (e) {
       emit(AuthError(e.toString()));

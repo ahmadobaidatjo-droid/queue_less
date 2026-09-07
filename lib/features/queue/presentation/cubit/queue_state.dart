@@ -14,6 +14,7 @@ class QueueState extends Equatable {
   final String? errorMessage;
   final String? ledQueuesError;
   final String? successMessage;
+  final String? queueAlertMessage;
   final QueueCategory? selectedCategory;
 
   const QueueState({
@@ -27,6 +28,7 @@ class QueueState extends Equatable {
     this.errorMessage,
     this.ledQueuesError,
     this.successMessage,
+    this.queueAlertMessage,
     this.selectedCategory,
   });
 
@@ -41,10 +43,12 @@ class QueueState extends Equatable {
     String? errorMessage,
     String? ledQueuesError,
     String? successMessage,
+    String? queueAlertMessage,
     QueueCategory? selectedCategory,
     bool clearError = false,
     bool clearLedQueuesError = false,
     bool clearSuccess = false,
+    bool clearQueueAlert = false,
     bool clearCategory = false,
     bool clearManagedTickets = false,
   }) {
@@ -64,6 +68,9 @@ class QueueState extends Equatable {
           : (ledQueuesError ?? this.ledQueuesError),
       successMessage:
           clearSuccess ? null : (successMessage ?? this.successMessage),
+      queueAlertMessage: clearQueueAlert
+          ? null
+          : (queueAlertMessage ?? this.queueAlertMessage),
       selectedCategory:
           clearCategory ? null : (selectedCategory ?? this.selectedCategory),
     );
@@ -87,6 +94,7 @@ class QueueState extends Equatable {
     errorMessage,
     ledQueuesError,
     successMessage,
+    queueAlertMessage,
     selectedCategory,
   ];
 }

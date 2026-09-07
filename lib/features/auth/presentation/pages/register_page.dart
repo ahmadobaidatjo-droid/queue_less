@@ -89,10 +89,12 @@ class _RegisterPageState extends State<RegisterPage> {
                     controller: _nameController,
                     textInputAction: TextInputAction.next,
                     textCapitalization: TextCapitalization.words,
+                    maxLength: 100,
                     validator: Validators.name,
                     decoration: const InputDecoration(
                       labelText: 'Full Name',
                       prefixIcon: Icon(Icons.person_outlined),
+                      counterText: '',
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -100,10 +102,13 @@ class _RegisterPageState extends State<RegisterPage> {
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
+                    autocorrect: false,
+                    maxLength: 255,
                     validator: Validators.email,
                     decoration: const InputDecoration(
                       labelText: 'Email',
                       prefixIcon: Icon(Icons.email_outlined),
+                      counterText: '',
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -111,9 +116,16 @@ class _RegisterPageState extends State<RegisterPage> {
                     controller: _passwordController,
                     obscureText: _obscurePassword,
                     textInputAction: TextInputAction.next,
-                    validator: Validators.password,
+                    maxLength: 100,
+                    validator: (value) => Validators.password(
+                      value,
+                      name: _nameController.text,
+                      email: _emailController.text,
+                    ),
                     decoration: InputDecoration(
                       labelText: 'Password',
+                      helperText: Validators.passwordHint,
+                      counterText: '',
                       prefixIcon: const Icon(Icons.lock_outlined),
                       suffixIcon: IconButton(
                         icon: Icon(
@@ -133,15 +145,15 @@ class _RegisterPageState extends State<RegisterPage> {
                     controller: _confirmPasswordController,
                     obscureText: _obscureConfirmPassword,
                     textInputAction: TextInputAction.done,
-                    validator: (value) {
-                      if (value != _passwordController.text) {
-                        return 'Passwords do not match';
-                      }
-                      return Validators.password(value);
-                    },
+                    maxLength: 100,
+                    validator: (value) => Validators.confirmPassword(
+                      value,
+                      _passwordController.text,
+                    ),
                     onFieldSubmitted: (_) => _onRegister(),
                     decoration: InputDecoration(
                       labelText: 'Confirm Password',
+                      counterText: '',
                       prefixIcon: const Icon(Icons.lock_outlined),
                       suffixIcon: IconButton(
                         icon: Icon(
